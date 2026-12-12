@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JewelCase 3D 💿 Estúdio de Capinhas Retrô</title>
+  <style>
+    :root {
+      --bg1: #090c14;
+      --bg2: #141b2d;
+      --panel: rgba(16, 20, 32, 0.86);
+      --border: rgba(255, 255, 255, 0.16);
+      --accent: #38bdf8;
+      --accent2: #fb923c;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --tray-color: #16181d;
+      --tray-ridge: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 30% 25%, rgba(56, 189, 248, 0.14), transparent 45%),
+        radial-gradient(circle at 75% 80%, rgba(251, 146, 60, 0.12), transparent 50%),
+        linear-gradient(135deg, var(--bg1), var(--bg2));
+      display: grid;
+      grid-template-columns: 1fr 390px;
+      overflow-x: hidden;
+    }
+
+    /* Palco 3D à esquerda */
+    .stage-area {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      min-height: 100vh;
+      perspective: 1400px;
+      overflow: hidden;
+    }
+
+    .stage-header {
+      position: absolute;
+      top: 18px;
+      left: 22px;
+      right: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .brand-pill {
+      pointer-events: auto;
+      background: rgba(15, 19, 30, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .stage-controls {
+      position: absolute;
+      bottom: 22px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .ctrl-btn {
+      background: rgba(18, 23, 36, 0.82);
+      backdrop-filter: blur(12px);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s, background 0.2s, border-color 0.2s;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.18);
+      transform: translateY(-1px);
+    }
+
+    .ctrl-btn.active {
+      background: var(--accent);
+      color: #090d16;
+      border-color: #fff;
+    }
+
+    /* Objeto 3D da Capinha de CD (Proporção real 142mm x 125mm) */
+    .case-wrapper {
+      width: 370px;
+      height: 326px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.12s ease-out;
+      cursor: grab;
+    }
+
+    .case-wrapper:active { cursor: grabbing; }
+
+    .jewel-case {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .jewel-case.flipped {
+      transform: rotateY(180deg);
+    }
+
+    /* Base / Bandeja interna do CD */
+    .case-base {
+      position: absolute;
+      inset: 0;
+      background: var(--tray-color);
+      border-radius: 4px 8px 8px 4px;
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      box-shadow:
+        0 30px 60px rgba(0, 0, 0, 0.75),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.08);
+      transform: translateZ(-7px);
+      display: flex;
+      overflow: hidden;
+      backface-visibility: hidden;
+    }
+
+    /* Lombada esquerda estriada clássica */
+    .spine-ridges {
+      width: 34px;
+      height: 100%;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 3px,
+          var(--tray-ridge) 3px,
+          var(--tray-ridge) 5px
+        );
+      border-right: 1px solid rgba(255, 255, 255, 0.16);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .spine-ridges::after {
+      content: "COMPACT DISC";
+      position: absolute;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-90deg);
+      font-size: 7px;
+      letter-spacing: 2px;
+      color: rgba(255, 255, 255, 0.35);
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    /* Compartimento circular do CD */
+    .disc-well {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, rgba(255,255,255,0.04) 0%, rgba(0,0,0,0.35) 75%);
+    }
+
+    /* O Disco CD Girando */
+    .cd-disc {
+      width: 288px;
+      height: 288px;
+      border-radius: 50%;
+      position: relative;
+      background:
+        conic-gradient(
+          from 25deg,
+          #cbd5e1,
+          #38bdf8,
+          #f472b6,
+          #fde047,
+          #34d399,
+          #818cf8,
+          #e2e8f0,
+          #38bdf8,
+          #cbd5e1
+        );
+      box-shadow:
+        0 4px 18px rgba(0, 0, 0, 0.65),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: spinDisc 9s linear infinite;
+      overflow: hidden;
+    }
+
+    .cd-disc.paused { animation-play-state: paused; }
+
+    /* Camada de arte semi-translúcida no disco */
+    .cd-art-layer {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0.72;
+      mix-blend-mode: hard-light;
+    }
+
+    /* Reflexo arco-íris do CD */
+    .cd-holo {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        115deg,
+        transparent 25%,
+        rgba(255, 255, 255, 0.45) 45%,
+        rgba(56, 189, 248, 0.35) 50%,
+        rgba(244, 114, 182, 0.35) 55%,
+        transparent 75%
+      );
+      pointer-events: none;
+    }
+
+    /* Texto curvado/central no disco */
+    .cd-label-info {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      background: rgba(10, 13, 22, 0.55);
+      backdrop-filter: blur(4px);
+      padding: 5px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      transform: translateY(-64px);
+      max-width: 170px;
+    }
+
+    .cd-label-info strong {
+      display: block;
+      font-size: 0.68rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cd-label-info span {
+      display: block;
+      font-size: 0.56rem;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Anel transparente e furo central do CD */
+    .cd-hub {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(4px);
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .cd-hole {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--tray-color);
+      border: 3px solid #64748b;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85);
+    }
+
+    @keyframes spinDisc {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Tampa Frontal de Acrílico (Abre como dobradiça!) */
+    .front-door {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 336px;
+      height: 100%;
+      transform-origin: left center;
+      transform: translateZ(7px) rotateY(0deg);
+      transform-style: preserve-3d;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: 2px 8px 8px 2px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(255, 255, 255, 0.34);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.55),
+        inset -2px 0 6px rgba(255, 255, 255, 0.15),
+        4px 10px 25px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .jewel-case.opened .front-door {
+      transform: translateZ(7px) rotateY(-138deg);
+    }
+
+    /* Encarte da Capa (12x12 cm) */
+    .cover-art {
+      position: absolute;
+      inset: 4px;
+      border-radius: 2px 5px 5px 2px;
+      background-size: cover;
+      background-position: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px;
+      overflow: hidden;
+    }
+
+    .cover-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0.15) 0%,
+        rgba(0, 0, 0, 0.05) 45%,
+        rgba(0, 0, 0, 0.72) 100%
+      );
+      pointer-events: none;
+    }
+
+    .cover-top-badge {
+      position: relative;
+      z-index: 2;
+      align-self: flex-end;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    .cover-titles {
+      position: relative;
+      z-index: 2;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+    }
+
+    .cover-titles h1 {
+      font-size: 1.45rem;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+    }
+
+    .cover-titles p {
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.88);
+      margin-top: 3px;
+      font-weight: 500;
+    }
+
+    /* Brilho especular dinâmico no plástico acrílico */
+    .acrylic-sheen {
+      position: absolute;
+      inset: -40%;
+      background: linear-gradient(
+        125deg,
+        transparent 38%,
+        rgba(255, 255, 255, 0.24) 48%,
+        rgba(255, 255, 255, 0.06) 53%,
+        transparent 62%
+      );
+      pointer-events: none;
+      z-index: 5;
+      transition: transform 0.1s ease-out;
+    }
+
+    /* Verso da Capinha (Contracapa + Tracklist) */
+    .case-back {
+      position: absolute;
+      inset: 0;
+      transform: rotateY(180deg) translateZ(7px);
+      backface-visibility: hidden;
+      background: #111520;
+      border-radius: 8px 4px 4px 8px;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.75);
+      display: flex;
+      overflow: hidden;
+    }
+
+    .back-spine {
+      width: 24px;
+      background: rgba(0, 0, 0, 0.65);
+      border-left: 1px solid rgba(255, 255, 255, 0.15);
+      border-right: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .back-spine span {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-size: 0.64rem;
+      letter-spacing: 1px;
+      color: rgba(255, 255, 255, 0.82);
+      white-space: nowrap;
+      overflow: hidden;
+      max-height: 295px;
+      font-weight: 700;
+    }
+
+    .back-content {
+      flex: 1;
+      position: relative;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background-size: cover;
+      background-position: center;
+    }
+
+    .back-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 13, 22, 0.84);
+      backdrop-filter: blur(12px);
+      z-index: 1;
+    }
+
+    .back-inner {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .back-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+    }
+
+    .back-header h3 { font-size: 0.92rem; }
+    .back-header small { font-size: 0.68rem; color: var(--accent); font-weight: 700; }
+
+    .back-tracks {
+      list-style: none;
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.74rem;
+      padding-right: 4px;
+    }
+
+    .back-tracks::-webkit-scrollbar { width: 3px; }
+    .back-tracks::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.25); }
+
+    .back-tracks li {
+      display: flex;
+      justify-content: space-between;
+      padding: 2px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+    }
+
+    .back-tracks li span.num { color: var(--accent); font-weight: 700; margin-right: 6px; }
+    .back-tracks li span.dur { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .back-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.6rem;
+      color: var(--muted);
+    }
+
+    .barcode {
+      width: 68px;
+      height: 24px;
+      background:
+        repeating-linear-gradient(
+          to right,
+          #fff 0px, #fff 2px,
+          transparent 2px, transparent 4px,
+          #fff 4px, #fff 5px,
+          transparent 5px, transparent 8px,
+          #fff 8px, #fff 11px,
+          transparent 11px, transparent 13px
+        );
+      padding: 2px;
+      opacity: 0.85;
+    }
+
+    /* Painel Lateral de Edição */
+    .editor-panel {
+      background: var(--panel);
+      backdrop-filter: blur(22px);
+      border-left: 1px solid var(--border);
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .editor-panel::-webkit-scrollbar { width: 5px; }
+    .editor-panel::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 4px; }
+
+    .panel-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+    .field input {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 8px 11px;
+      color: #fff;
+      font-size: 0.84rem;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--accent); }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Presets de Capa + Upload */
+    .presets-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .preset-btn {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      padding: 7px 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+      transition: transform 0.12s, border-color 0.15s;
+    }
+    .preset-btn:hover { transform: scale(1.03); border-color: #fff; }
+
+    .upload-btn {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px dashed rgba(56, 189, 248, 0.55);
+      color: #bae6fd;
+      padding: 9px;
+      border-radius: 11px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .upload-btn:hover { background: rgba(56, 189, 248, 0.25); color: #fff; }
+
+    /* Seletor de Material da Bandeja */
+    .tray-swatches {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .tray-opt {
+      padding: 7px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .tray-opt.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.2);
+    }
+
+    /* Editor de Faixas */
+    .track-add-row {
+      display: grid;
+      grid-template-columns: 1fr 64px 36px;
+      gap: 6px;
+    }
+
+    .btn-add-track {
+      background: var(--accent);
+      color: #090d16;
+      border: none;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .editor-track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .editor-track-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+    }
+
+    .editor-track-item button {
+      background: none;
+      border: none;
+      color: #fca5a5;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+
+    /* Botão de Exportar Molde para Impressão */
+    .btn-export {
+      margin-top: auto;
+      background: linear-gradient(135deg, #fb923c, #f97316);
+      color: #111;
+      border: none;
+      padding: 12px;
+      border-radius: 13px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(251, 146, 60, 0.35);
+      transition: transform 0.15s, filter 0.15s;
+    }
+    .btn-export:hover { filter: brightness(1.07); }
+    .btn-export:active { transform: scale(0.98); }
+
+    @media (max-width: 880px) {
+      body {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+      }
+      .stage-area {
+        min-height: 490px;
+        padding-top: 64px;
+        padding-bottom: 74px;
+      }
+      .case-wrapper {
+        width: 320px;
+        height: 282px;
+      }
+      .front-door { width: 290px; }
+      .cd-disc { width: 248px; height: 248px; }
+      .editor-panel {
+        height: auto;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Palco 3D -->
+  <main class="stage-area" id="stageArea">
+    <div class="stage-header">
+      <div class="brand-pill">💿 JewelCase 3D • Estúdio Y2K</div>
+      <div class="brand-pill" style="font-size: 0.74rem; color: var(--muted);">Passe o mouse para inclinar</div>
+    </div>
+
+    <div class="case-wrapper" id="caseWrapper">
+      <div class="jewel-case" id="jewelCase">
+        <!-- Base + Disco -->
+        <div class="case-base">
+          <div class="spine-ridges"></div>
+          <div class="disc-well">
+            <div class="cd-disc" id="cdDisc">
+              <div class="cd-art-layer" id="cdArtLayer"></div>
+              <div class="cd-holo"></div>
+              <div class="cd-label-info">
+                <strong id="discTitle">Outrória</strong>
+                <span id="discArtist">ANAVITÓRIA</span>
+              </div>
+              <div class="cd-hub">
+                <div class="cd-hole"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tampa Frontal de Acrílico -->
+        <div class="front-door" id="frontDoor">
+          <div class="cover-art" id="coverArt">
+            <div class="cover-overlay"></div>
+            <span class="cover-top-badge" id="coverBadge">STEREO • 2003</span>
+            <div class="cover-titles">
+              <h1 id="coverTitle">Outrória</h1>
+              <p id="coverArtist">ANAVITÓRIA</p>
+            </div>
+          </div>
+          <div class="acrylic-sheen" id="acrylicSheen"></div>
+        </div>
+
+        <!-- Contracapa + Lombadas -->
+        <div class="case-back">
+          <div class="back-spine"><span id="spineLeftText">ANAVITÓRIA — OUTRÓRIA</span></div>
+          <div class="back-content" id="backContent">
+            <div class="back-backdrop"></div>
+            <div class="back-inner">
+              <div class="back-header">
+                <h3 id="backTitle">Outrória</h3>
+                <small id="backCat">CD-TO • 2026</small>
+              </div>
+              <ul class="back-tracks" id="backTrackList"></ul>
+              <div class="back-footer">
+                <div>
+                  <strong id="backLabel" style="color:#fff; display:block;">CERRADO RECORDS</strong>
+                  <span>ALL RIGHTS RESERVED • DIGITAL AUDIO</span>
+                </div>
+                <div class="barcode"></div>
+              </div>
+            </div>
+          </div>
+          <div class="back-spine"><span id="spineRightText">ANAVITÓRIA — OUTRÓRIA</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-controls">
+      <button class="ctrl-btn" id="toggleOpenBtn">📂 Abrir Capinha</button>
+      <button class="ctrl-btn" id="toggleFlipBtn">🔄 Virar Contracapa</button>
+      <button class="ctrl-btn" id="toggleSpinBtn">⏸️ Pausar Disco</button>
+    </div>
+  </main>
+
+  <!-- Painel Lateral de Edição -->
+  <aside class="editor-panel">
+    <div class="panel-title">
+      <span>🎛️ Montar Álbum</span>
+      <span style="font-size:0.72rem; color:var(--muted);">12 × 12 cm</span>
+    </div>
+
+    <div class="field">
+      <label>Arte da Capa (Upload ou Tema Retrô)</label>
+      <label class="upload-btn" for="coverFileInput">🖼️ Escolher Imagem da Galeria</label>
+      <input type="file" id="coverFileInput" accept="image/*" hidden />
+      <div class="presets-row">
+        <button type="button" class="preset-btn" data-preset="aero" style="background: linear-gradient(135deg, #0284c7, #34d399);">💧 Frutiger Aero</button>
+        <button type="button" class="preset-btn" data-preset="cerrado" style="background: linear-gradient(135deg, #ea580c, #facc15);">🦊 Pôr do Sol</button>
+        <button type="button" class="preset-btn" data-preset="y2k" style="background: linear-gradient(135deg, #7c3aed, #ec4899);">✨ Y2K Chrome</button>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <label>Título do Álbum</label>
+        <input type="text" id="inAlbum" value="Outrória" maxlength="28" />
+      </div>
+      <div class="field">
+        <label>Artista / Banda</label>
+        <input type="text" id="inArtist" value="ANAVITÓRIA" maxlength="28" />
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <label>Selo / Gravadora</label>
+        <input type="text" id="inLabel" value="CERRADO RECORDS" maxlength="24" />
+      </div>
+      <div class="field">
+        <label>Ano / Catálogo</label>
+        <input type="text" id="inCat" value="CD-TO • 2026" maxlength="16" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Acrílico da Bandeja & Lombada</label>
+      <div class="tray-swatches">
+        <button type="button" class="tray-opt active" data-tray="#16181d" data-ridge="rgba(255,255,255,0.14)">Preto</button>
+        <button type="button" class="tray-opt" data-tray="rgba(226,232,240,0.22)" data-ridge="rgba(255,255,255,0.35)">Cristal</button>
+        <button type="button" class="tray-opt" data-tray="rgba(14,116,144,0.48)" data-ridge="rgba(186,230,253,0.35)">Azul Y2K</button>
+        <button type="button" class="tray-opt" data-tray="rgba(154,52,18,0.52)" data-ridge="rgba(254,215,170,0.35)">Âmbar</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Faixas da Contracapa (Tracklist)</label>
+      <div class="track-add-row">
+        <input type="text" id="newTrackName" placeholder="Nome da música..." maxlength="30" />
+        <input type="text" id="newTrackDur" placeholder="03:24" maxlength="6" />
+        <button type="button" class="btn-add-track" id="addTrackBtn">+</button>
+      </div>
+      <div class="editor-track-list" id="editorTrackList"></div>
+    </div>
+
+    <button type="button" class="btn-export" id="exportPrintBtn">🖨️ Baixar Molde 12×12 cm (PNG)</button>
+  </aside>
+
+  <script>
+    // --- Estado do Álbum ---
+    let coverDataUrl = "";
+    let currentPreset = "cerrado";
+    let isOpened = false;
+    let isFlipped = false;
+    let isSpinning = true;
+
+    let tracks = [
+      { title: "Outrória", dur: "03:18" },
+      { title: "Lisboa", dur: "03:39" },
+      { title: "Partilhar", dur: "04:12" },
+      { title: "Terra", dur: "03:05" },
+      { title: "Tempo Perdido (Acústico)", dur: "04:45" }
+    ];
+
+    const PRESET_GRADIENTS = {
+      aero: "radial-gradient(circle at 25% 20%, #bae6fd 0%, #0284c7 45%, #059669 100%)",
+      cerrado: "radial-gradient(circle at 75% 20%, #fde047 0%, #f97316 48%, #451a03 100%)",
+      y2k: "radial-gradient(circle at 30% 25%, #f5d0fe 0%, #c026d3 45%, #1e1b4b 100%)"
+    };
+
+    // --- Efeito sonoro sutil de plástico ao abrir/virar ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playPlasticClick(freq = 520) {
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.08);
+    }
+
+    // --- Elementos ---
+    const caseWrapper = document.getElementById("caseWrapper");
+    const jewelCase = document.getElementById("jewelCase");
+    const acrylicSheen = document.getElementById("acrylicSheen");
+    const coverArt = document.getElementById("coverArt");
+    const cdArtLayer = document.getElementById("cdArtLayer");
+    const backContent = document.getElementById("backContent");
+
+    const inAlbum = document.getElementById("inAlbum");
+    const inArtist = document.getElementById("inArtist");
+    const inLabel = document.getElementById("inLabel");
+    const inCat = document.getElementById("inCat");
+
+    // --- Inclinação 3D acompanhando o cursor ---
+    const stageArea = document.getElementById("stageArea");
+    stageArea.addEventListener("mousemove", (e) => {
+      const rect = stageArea.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      const rotY = nx * 22;
+      const rotX = -ny * 18;
+      caseWrapper.style.transform = `rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg)`;
+      acrylicSheen.style.transform = `translate(${nx * 35}px, ${ny * 25}px)`;
+    });
+
+    stageArea.addEventListener("mouseleave", () => {
+      caseWrapper.style.transform = "rotateX(0deg) rotateY(0deg)";
+      acrylicSheen.style.transform = "translate(0px, 0px)";
+    });
+
+    // --- Controles de Abrir, Virar e Pausar Disco ---
+    const toggleOpenBtn = document.getElementById("toggleOpenBtn");
+    const toggleFlipBtn = document.getElementById("toggleFlipBtn");
+    const toggleSpinBtn = document.getElementById("toggleSpinBtn");
+    const cdDisc = document.getElementById("cdDisc");
+
+    toggleOpenBtn.addEventListener("click", () => {
+      if (isFlipped) {
+        isFlipped = false;
+        jewelCase.classList.remove("flipped");
+        toggleFlipBtn.classList.remove("active");
+      }
+      isOpened = !isOpened;
+      jewelCase.classList.toggle("opened", isOpened);
+      toggleOpenBtn.classList.toggle("active", isOpened);
+      toggleOpenBtn.textContent = isOpened ? "📕 Fechar Capinha" : "📂 Abrir Capinha";
+      playPlasticClick(isOpened ? 620 : 410);
+    });
+
+    toggleFlipBtn.addEventListener("click", () => {
+      if (isOpened) {
+        isOpened = false;
+        jewelCase.classList.remove("opened");
+        toggleOpenBtn.classList.remove("active");
+        toggleOpenBtn.textContent = "📂 Abrir Capinha";
+      }
+      isFlipped = !isFlipped;
+      jewelCase.classList.toggle("flipped", isFlipped);
+      toggleFlipBtn.classList.toggle("active", isFlipped);
+      playPlasticClick(480);
+    });
+
+    toggleSpinBtn.addEventListener("click", () => {
+      isSpinning = !isSpinning;
+      cdDisc.classList.toggle("paused", !isSpinning);
+      toggleSpinBtn.textContent = isSpinning ? "⏸️ Pausar Disco" : "▶️ Girar Disco";
+    });
+
+    // --- Atualiza Visual do Álbum ---
+    function renderAlbum() {
+      const album = inAlbum.value.trim() || "Sem Título";
+      const artist = inArtist.value.trim() || "Artista";
+      const label = inLabel.value.trim() || "INDEPENDENT";
+      const cat = inCat.value.trim() || "2026";
+
+      document.getElementById("coverTitle").textContent = album;
+      document.getElementById("coverArtist").textContent = artist;
+      document.getElementById("coverBadge").textContent = cat;
+      document.getElementById("discTitle").textContent = album;
+      document.getElementById("discArtist").textContent = artist;
+      document.getElementById("backTitle").textContent = album;
+      document.getElementById("backCat").textContent = cat;
+      document.getElementById("backLabel").textContent = label.toUpperCase();
+
+      const spineStr = `${artist.toUpperCase()} — ${album.toUpperCase()}`;
+      document.getElementById("spineLeftText").textContent = spineStr;
+      document.getElementById("spineRightText").textContent = spineStr;
+
+      if (coverDataUrl) {
+        coverArt.style.backgroundImage = `url(${coverDataUrl})`;
+        cdArtLayer.style.backgroundImage = `url(${coverDataUrl})`;
+        backContent.style.backgroundImage = `url(${coverDataUrl})`;
+      } else {
+        const grad = PRESET_GRADIENTS[currentPreset];
+        coverArt.style.backgroundImage = grad;
+        cdArtLayer.style.backgroundImage = grad;
+        backContent.style.backgroundImage = grad;
+      }
+
+      // Renderiza tracklist na contracapa e no editor
+      const backList = document.getElementById("backTrackList");
+      const editorList = document.getElementById("editorTrackList");
+      backList.innerHTML = "";
+      editorList.innerHTML = "";
+
+      tracks.forEach((t, idx) => {
+        const num = String(idx + 1).padStart(2, "0");
+
+        const li = document.createElement("li");
+        li.innerHTML = `<span><span class="num">${num}</span>${escapeHtml(t.title)}</span><span class="dur">${escapeHtml(t.dur)}</span>`;
+        backList.appendChild(li);
+
+        const row = document.createElement("div");
+        row.className = "editor-track-item";
+        row.innerHTML = `<span><strong>${num}.</strong> ${escapeHtml(t.title)} (${escapeHtml(t.dur)})</span>`;
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.textContent = "✕";
+        delBtn.addEventListener("click", () => {
+          tracks.splice(idx, 1);
+          renderAlbum();
+        });
+        row.appendChild(delBtn);
+        editorList.appendChild(row);
+      });
+    }
+
+    function escapeHtml(s) {
+      return (s || "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    [inAlbum, inArtist, inLabel, inCat].forEach((el) => el.addEventListener("input", renderAlbum));
+
+    // Presets e Upload de Capa
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        coverDataUrl = "";
+        currentPreset = btn.dataset.preset;
+        renderAlbum();
+      });
+    });
+
+    document.getElementById("coverFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        coverDataUrl = ev.target.result;
+        renderAlbum();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Material da Bandeja
+    document.querySelectorAll(".tray-opt").forEach((opt) => {
+      opt.addEventListener("click", () => {
+        document.querySelectorAll(".tray-opt").forEach((o) => o.classList.remove("active"));
+        opt.classList.add("active");
+        document.documentElement.style.setProperty("--tray-color", opt.dataset.tray);
+        document.documentElement.style.setProperty("--tray-ridge", opt.dataset.ridge);
+      });
+    });
+
+    // Adicionar Faixa
+    document.getElementById("addTrackBtn").addEventListener("click", () => {
+      const nameInput = document.getElementById("newTrackName");
+      const durInput = document.getElementById("newTrackDur");
+      const title = nameInput.value.trim();
+      if (!title) return;
+      tracks.push({ title, dur: durInput.value.trim() || "03:30" });
+      nameInput.value = "";
+      durInput.value = "";
+      renderAlbum();
+    });
+
+    // --- Exportar Folha de Impressão (Capa 120x120mm + Bandeja 150x118mm) ---
+    document.getElementById("exportPrintBtn").addEventListener("click", async () => {
+      const c = document.createElement("canvas");
+      // Escala 10px por mm -> layout lado a lado de alta nitidez
+      c.width = 2900;
+      c.height = 1420;
+      const ctx = c.getContext("2d");
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // Carrega imagem de capa se houver
+      let loadedImg = null;
+      if (coverDataUrl) {
+        loadedImg = await new Promise((res) => {
+          const im = new Image();
+          im.onload = () => res(im);
+          im.onerror = () => res(null);
+          im.src = coverDataUrl;
+        });
+      }
+
+      const album = inAlbum.value.trim() || "Sem Título";
+      const artist = inArtist.value.trim() || "Artista";
+      const label = inLabel.value.trim() || "CERRADO RECORDS";
+      const cat = inCat.value.trim() || "2026";
+
+      // 1. Capa Frontal (1200 x 1200 px = 120 x 120 mm)
+      const fx = 90, fy = 110, fw = 1200, fh = 1200;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(fx, fy, fw, fh);
+      ctx.clip();
+
+      if (loadedImg) {
+        const sc = Math.max(fw / loadedImg.width, fh / loadedImg.height);
+        const dw = loadedImg.width * sc;
+        const dh = loadedImg.height * sc;
+        ctx.drawImage(loadedImg, fx + (fw - dw) / 2, fy + (fh - dh) / 2, dw, dh);
+      } else {
+        const g = ctx.createLinearGradient(fx, fy, fx + fw, fy + fh);
+        if (currentPreset === "aero") { g.addColorStop(0, "#0284c7"); g.addColorStop(1, "#059669"); }
+        else if (currentPreset === "y2k") { g.addColorStop(0, "#c026d3"); g.addColorStop(1, "#1e1b4b"); }
+        else { g.addColorStop(0, "#f97316"); g.addColorStop(1, "#451a03"); }
+        ctx.fillStyle = g;
+        ctx.fillRect(fx, fy, fw, fh);
+      }
+
+      const ov = ctx.createLinearGradient(0, fy + fh * 0.45, 0, fy + fh);
+      ov.addColorStop(0, "transparent");
+      ov.addColorStop(1, "rgba(0,0,0,0.78)");
+      ctx.fillStyle = ov;
+      ctx.fillRect(fx, fy, fw, fh);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 68px Segoe UI, sans-serif";
+      ctx.fillText(album, fx + 54, fy + fh - 115);
+      ctx.font = "500 42px Segoe UI, sans-serif";
+      ctx.fillStyle = "rgba(255,255,255,0.88)";
+      ctx.fillText(artist, fx + 54, fy + fh - 58);
+      ctx.restore();
+
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(fx, fy, fw, fh);
+
+      // 2. Contracapa + Lombadas (1500 x 1180 px = 150 x 118 mm; lombadas = 65px cada)
+      const bx = 1340, by = 120, bw = 1500, bh = 1180, spineW = 65;
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(bx, by, bw, bh);
+
+      // Textos verticais nas duas lombadas
+      const spineText = `${artist.toUpperCase()} — ${album.toUpperCase()}`;
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 24px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+
+      ctx.save();
+      ctx.translate(bx + spineW / 2, by + bh / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(spineText, 0, 8);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(bx + bw - spineW / 2, by + bh / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.fillText(spineText, 0, 8);
+      ctx.restore();
+
+      // Área central da contracapa
+      const innerX = bx + spineW + 55;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 46px Segoe UI, sans-serif";
+      ctx.fillText(album, innerX, by + 85);
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 26px Segoe UI, sans-serif";
+      ctx.fillText(cat, innerX, by + 125);
+
+      ctx.font = "28px Segoe UI, sans-serif";
+      tracks.slice(0, 16).forEach((t, idx) => {
+        const yPos = by + 195 + idx * 52;
+        const num = String(idx + 1).padStart(2, "0");
+        ctx.fillStyle = "#fb923c";
+        ctx.fillText(num, innerX, yPos);
+        ctx.fillStyle = "#f1f5f9";
+        ctx.fillText(t.title, innerX + 55, yPos);
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(t.dur, bx + bw - spineW - 135, yPos);
+      });
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "bold 22px Segoe UI, sans-serif";
+      ctx.fillText(`${label.toUpperCase()} • JEWELCASE 3D PRINT TEMPLATE`, innerX, by + bh - 45);
+
+      // Linhas de corte e vinco das lombadas
+      ctx.strokeStyle = "#94a3b8";
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.moveTo(bx + spineW, by); ctx.lineTo(bx + spineW, by + bh);
+      ctx.moveTo(bx + bw - spineW, by); ctx.lineTo(bx + bw - spineW, by + bh);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Legendas técnicas na margem branca
+      ctx.fillStyle = "#475569";
+      ctx.font = "24px Segoe UI, sans-serif";
+      ctx.fillText("FRENTE (120 × 120 mm)", fx, fy - 18);
+      ctx.fillText("CONTRACAPA + LOMBADAS (150 × 118 mm • dobrar nas linhas tracejadas)", bx, by - 18);
+
+      const link = document.createElement("a");
+      link.download = `Molde_CD_${album.replace(/\s+/g, "_")}.png`;
+      link.href = c.toDataURL("image/png");
+      link.click();
+    });
+
+    renderAlbum();
+  </script>
+</body>
+</html>
